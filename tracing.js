@@ -1,0 +1,46 @@
+const { resourceFromAttributes } = require('@opentelemetry/resources');
+
+const { ATTR_SERVICE_NAME } = require('@opentelemetry/semantic-conventions');
+
+const { NodeSDK } = require('@opentelemetry/sdk-node');
+
+const {
+    getNodeAutoInstrumentations,
+} = require('@opentelemetry/auto-instrumentations-node');
+
+const { PeriodicExportingMetricReader } = require('@opentelemetry/sdk-metrics');
+
+//Instrumentations
+const { ExpressInstrumentation } =
+require("opentelemetry-instrumentation-express");
+
+const { MongoDBInstrumentation } =
+require("@opentelemetry/instrumentation-mongodb");
+
+const { HttpInstrumentation } = 
+require("@opentelemetry/instrumentation-http");
+
+const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-proto');
+
+const { OTLPMetricExporter } = require('@opentelemetry/exporter-metrics-otlp-proto');
+
+const sdk = new NodeSDK({
+    traceExporter: new OTLPTraceExporter({
+        url: 'http://localhost:4318/v1/traces',
+    }),
+    metricReader: new PeriodicExportingMetricReader({
+        exporter: new OTLPMetricExporter({
+            url: 'http://localhost:4318/v1/metrics',
+        }),
+        exportIntervalMillis: 60000,
+    }),
+        resource: resourceFromAttributes({
+        [ATTR_SERVICE_NAME]: 'todo-service',
+    }),
+    instrumentations: [
+    getNodeAutoInstrumentations(),
+    new ExpressInstrumentation(),
+    new MongoDBInstrumentation(),
+    new HttpInstrumentation()],
+    });
+sdk.start();
